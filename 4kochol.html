@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4kochol</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="../script.js"></script>
+</head>
+<body>
+    <div class="notification-container" id="notification-container"></div>
+    <header>
+        <h1 id="board-title">Kalkulator Promili</h1>
+        <div id="user-status"></div>
+    </header>
+    <main>
+        <div class="post" data-board="4kochol">
+            <div class="post-content">
+                <p>Witaj na /4kochol/! Oblicz szacunkową zawartość alkoholu we krwi. Pamiętaj, że to tylko zabawa i wyniki są przybliżone. Nigdy nie prowadź pojazdów po spożyciu alkoholu!</p>
+            </div>
+            <div class="post-actions">
+                <button class="edit-btn">Edytuj</button>
+                <button class="delete-btn">Usuń</button>
+            </div>
+        </div>
+
+        <div class="calculator-container">
+
+            <h3>Kalkulator BAC (Blood Alcohol Content)</h3>
+            <form id="bac-form">
+                <div class="form-group">
+                    <label for="weight">Twoja waga (kg):</label>
+                    <input type="number" id="weight" min="30" max="200" required>
+                </div>
+                <div class="form-group">
+                    <label for="gender">Płeć:</label>
+                    <select id="gender" required>
+                        <option value="male">Mężczyzna</option>
+                        <option value="female">Kobieta</option>
+                    </select>
+                </div>
+                <div id="drinks-container">
+                    <div class="drink-group">
+                        <label for="drink-type-1">Rodzaj trunku:</label>
+                        <select id="drink-type-1">
+                            <option value="beer">Piwo (5%)</option>
+                            <option value="wine">Wino (12%)</option>
+                            <option value="vodka">Wódka (40%)</option>
+                        </select>
+                        <label for="drink-amount-1">Ilość (ml):</label>
+                        <input type="number" id="drink-amount-1" min="0" value="0">
+                    </div>
+                </div>
+                <button type="button" id="add-drink">Dodaj kolejny trunek</button>
+                <div class="form-group">
+                    <label for="hours">Czas od rozpoczęcia picia (godziny):</label>
+                    <input type="number" id="hours" min="0" value="1" required>
+                </div>
+                <button type="submit">Oblicz</button>
+            </form>
+        </div>
+
+        <div id="result-container" style="display: none;">
+            <h3>Szacowany wynik:</h3>
+            <p id="result-text"></p>
+            <p id="sober-time"></p>
+        </div>
+
+        <div class="posts-section">
+            <h3>Posty</h3>
+            <div id="posts-container">
+                <!-- Posts will be loaded here -->
+            </div>
+            <div id="post-form" style="display: none;">
+                <textarea id="post-content" placeholder="Napisz coś..." rows="4" style="width: 100%; margin-bottom: 10px;"></textarea>
+                <button id="submit-post">Opublikuj</button>
+                <button id="cancel-post">Anuluj</button>
+            </div>
+            <button id="new-post-btn">➕ Nowy Post</button>
+        </div>
+
+        <a href="../index.html">Powrót do strony głównej</a>
+    </main>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bacForm = document.getElementById('bac-form');
+            const resultContainer = document.getElementById('result-container');
+            const resultText = document.getElementById('result-text');
+            const soberTime = document.getElementById('sober-time');
+            const addDrinkBtn = document.getElementById('add-drink');
+            const drinksContainer = document.getElementById('drinks-container');
+            let drinkCount = 1;
+
+            addDrinkBtn.addEventListener('click', () => {
+                drinkCount++;
+                const newDrinkGroup = document.createElement('div');
+                newDrinkGroup.classList.add('drink-group');
+                newDrinkGroup.innerHTML = `
+                    <label for="drink-type-${drinkCount}">Rodzaj trunku:</label>
+                    <select id="drink-type-${drinkCount}">
+                        <option value="beer">Piwo (5%)</option>
+                        <option value="wine">Wino (12%)</option>
+                        <option value="vodka">Wódka (40%)</option>
+                    </select>
+                    <label for="drink-amount-${drinkCount}">Ilość (ml):</label>
+                    <input type="number" id="drink-amount-${drinkCount}" min="0" value="0">
+                `;
+                drinksContainer.appendChild(newDrinkGroup);
+            });
+
+            bacForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const weight = parseFloat(document.getElementById('weight').value);
+                const gender = document.getElementById('gender').value;
+                const hours = parseFloat(document.getElementById('hours').value);
+
+                let totalGramsOfAlcohol = 0;
+                for (let i = 1; i <= drinkCount; i++) {
+                    const drinkType = document.getElementById(`drink-type-${i}`).value;
+                    const amount = parseFloat(document.getElementById(`drink-amount-${i}`).value);
+                    
+                    if (amount > 0) {
+                        let alcoholPercentage = 0;
+                        if (drinkType === 'beer') alcoholPercentage = 0.05;
+                        else if (drinkType === 'wine') alcoholPercentage = 0.12;
+                        else if (drinkType === 'vodka') alcoholPercentage = 0.40;
+                        
+                        totalGramsOfAlcohol += amount * alcoholPercentage * 0.789; // 0.789 is the density of ethanol
+                    }
+                }
+
+                if (weight <= 0 || totalGramsOfAlcohol <= 0) {
+                    resultText.textContent = "Proszę podać prawidłową wagę i ilość spożytego alkoholu.";
+                    soberTime.textContent = "";
+                    resultContainer.style.display = 'block';
+                    return;
+                }
+
+                const distributionRatio = gender === 'male' ? 0.7 : 0.6;
+                const bac = (totalGramsOfAlcohol / (weight * 1000 * distributionRatio)) * 1000 - (hours * 0.15);
+                
+                const finalBac = Math.max(0, bac);
+
+                resultText.textContent = `Twoje szacowane stężenie alkoholu we krwi wynosi: ${finalBac.toFixed(2)} ‰ (promili).`;
+
+                if (finalBac > 0) {
+                    const hoursToSober = finalBac / 0.15;
+                    soberTime.textContent = `Szacowany czas potrzebny do wytrzeźwienia: ${hoursToSober.toFixed(1)} godzin.`;
+                } else {
+                    soberTime.textContent = "Jesteś prawdopodobnie trzeźwy/a.";
+                }
+
+                resultContainer.style.display = 'block';
+            });
+        });
+    </script>
+    <script>
+        // Posting functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const POSTS_KEY = 'forum_posts';
+            const boardName = '4kochol';
+            const postsContainer = document.getElementById('posts-container');
+            const postForm = document.getElementById('post-form');
+            const postContent = document.getElementById('post-content');
+            const newPostBtn = document.getElementById('new-post-btn');
+            const submitPostBtn = document.getElementById('submit-post');
+            const cancelPostBtn = document.getElementById('cancel-post');
+
+            const session = JSON.parse(sessionStorage.getItem('forum_session'));
+            const users = JSON.parse(localStorage.getItem('forum_users')) || [];
+            const currentUser = session ? users.find(u => u.username === session.username) : null;
+
+            function loadPosts() {
+                const posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+                const boardPosts = posts.filter(p => p.board === boardName);
+                postsContainer.innerHTML = '';
+
+                boardPosts.forEach(post => {
+                    const postDiv = document.createElement('div');
+                    postDiv.className = 'post';
+                    postDiv.innerHTML = `
+                        <div class="post-header">
+                            <strong>${post.author}</strong> - ${new Date(post.timestamp).toLocaleString()}
+                        </div>
+                        <div class="post-content">${post.content.replace(/\n/g, '<br>')}</div>
+                        <div class="post-actions" style="display: ${currentUser && (currentUser.username === post.author || currentUser.role === 'admin' || currentUser.isAdmin) ? 'block' : 'none'};">
+                            <button class="edit-post-btn" data-post-id="${post.id}">Edytuj</button>
+                            <button class="delete-post-btn" data-post-id="${post.id}">Usuń</button>
+                        </div>
+                    `;
+                    postsContainer.appendChild(postDiv);
+                });
+
+                // Add event listeners
+                document.querySelectorAll('.edit-post-btn').forEach(btn => {
+                    btn.addEventListener('click', handleEditPost);
+                });
+                document.querySelectorAll('.delete-post-btn').forEach(btn => {
+                    btn.addEventListener('click', handleDeletePost);
+                });
+            }
+
+            function handleEditPost(e) {
+                const postId = e.target.dataset.postId;
+                const posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+                const post = posts.find(p => p.id == postId);
+                if (post && currentUser && (currentUser.username === post.author || currentUser.role === 'admin' || currentUser.isAdmin)) {
+                    (async () => {
+                        const newContent = await showPrompt('Edytuj post:', post.content);
+                        if (newContent !== null) {
+                            post.content = newContent;
+                            localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+                            loadPosts();
+                            showNotification('Post zaktualizowany', 'success');
+                        }
+                    })();
+                }
+            }
+
+            function handleDeletePost(e) {
+                const postId = e.target.dataset.postId;
+                const posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+                const post = posts.find(p => p.id == postId);
+                if (post && currentUser && (currentUser.username === post.author || currentUser.role === 'admin' || currentUser.isAdmin)) {
+                    (async () => {
+                        const confirmed = await showConfirm('Czy na pewno chcesz usunąć ten post?');
+                        if (confirmed) {
+                            const filteredPosts = posts.filter(p => p.id != postId);
+                            localStorage.setItem(POSTS_KEY, JSON.stringify(filteredPosts));
+                            loadPosts();
+                            showNotification('Post usunięty', 'success');
+                        }
+                    })();
+                }
+            }
+
+            newPostBtn.addEventListener('click', () => {
+                if (!currentUser) {
+                    showNotification('Musisz być zalogowany, aby dodać post.', 'error');
+                    return;
+                }
+                postForm.style.display = 'block';
+                newPostBtn.style.display = 'none';
+            });
+
+            cancelPostBtn.addEventListener('click', () => {
+                postForm.style.display = 'none';
+                newPostBtn.style.display = 'block';
+                postContent.value = '';
+            });
+
+            submitPostBtn.addEventListener('click', () => {
+                const content = postContent.value.trim();
+                if (!content) return;
+
+                const posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+                const newPost = {
+                    id: Date.now(),
+                    board: boardName,
+                    author: currentUser.username,
+                    content: content,
+                    timestamp: Date.now()
+                };
+                posts.push(newPost);
+                localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+
+                postContent.value = '';
+                postForm.style.display = 'none';
+                newPostBtn.style.display = 'block';
+                loadPosts();
+                showNotification('Post dodany!', 'success');
+
+                // Add experience
+                if (currentUser) {
+                    currentUser.experience = (currentUser.experience || 0) + 10;
+                    localStorage.setItem('forum_users', JSON.stringify(users));
+                }
+            });
+
+            loadPosts();
+        });
+    </script>
+    <script>
+        // Load board info from localStorage
+        document.addEventListener('DOMContentLoaded', () => {
+            const boards = JSON.parse(localStorage.getItem('forum_boards')) || [];
+            const board = boards.find(b => b.name === '4kochol');
+            if (board) {
+                document.getElementById('board-title').textContent = board.name;
+                // If there's a description element, update it too
+                const descEl = document.querySelector('.board-description');
+                if (descEl && board.description) {
+                    descEl.textContent = board.description;
+                }
+            }
+        });
+    </script>
+    <script src="../auth.js"></script>
+    <style>
+        /* Dodatkowe style, jeśli potrzebne */
+    </style>
+</body>
+</html>

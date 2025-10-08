@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruletka</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        .game-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: var(--board-list-bg);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .game-container h2 {
+            color: var(--board-list-h2-color);
+            margin-bottom: 20px;
+        }
+        #roulette-wheel-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            margin: 30px auto;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #8B7355, #654321);
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 0 40px rgba(0,0,0,0.5);
+        }
+        
+        #roulette-wheel-outer {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #D4AF37, #B8860B);
+            padding: 8px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+        }
+        
+        #roulette-wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: #000;
+            overflow: hidden;
+        }
+        
+        .wheel-segment {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            clip-path: polygon(50% 50%, 50% 0%, 52.7% 0%);
+            transform-origin: center center;
+        }
+        
+        .wheel-number {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            z-index: 2;
+        }
+        
+        .wheel-center {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle at 30% 30%, #FFD700, #FFA500, #DAA520);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3em;
+            font-weight: bold;
+            color: #000;
+            box-shadow: 0 0 40px rgba(255,215,0,1), inset 0 0 20px rgba(0,0,0,0.3);
+            z-index: 100;
+            border: 5px solid #8B7355;
+        }
+        
+        .wheel-inner-circle {
+            position: absolute;
+            width: 85%;
+            height: 85%;
+            border-radius: 50%;
+            border: 4px solid #D4AF37;
+            pointer-events: none;
+            z-index: 50;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+        
+        #roulette-pointer {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 45px solid #FF0000;
+            z-index: 150;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.7));
+        }
+        
+        #roulette-pointer::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: -15px;
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 35px solid #CC0000;
+        }
+        .bet-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .bet-option {
+            background: var(--post-bg);
+            border: 1px solid var(--post-border);
+            border-radius: 8px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--post-link-color);
+            font-weight: 600;
+        }
+        .bet-option:hover {
+            background: var(--board-list-li-hover-bg);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .bet-option.selected {
+            background: var(--post-button-bg);
+            color: var(--post-button-text);
+            border-color: var(--post-button-bg);
+        }
+        .controls {
+            margin-top: 20px;
+        }
+        .controls button {
+            background: var(--post-button-bg);
+            color: var(--post-button-text);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 5px;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .controls button:hover {
+            background-color: var(--post-button-hover-bg);
+            transform: translateY(-1px);
+        }
+        #message {
+            font-size: 1.2em;
+            margin-top: 15px;
+            color: var(--auth-message-color);
+        }
+        #balance {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: var(--text-color);
+        }
+        .bet-input {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid var(--auth-input-border);
+            background: var(--auth-input-bg);
+            color: var(--text-color);
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Ruletka</h1>
+        <div id="user-status"></div>
+        <button id="theme-toggle" aria-label="Toggle dark mode">
+            <svg id="moon-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg id="sun-icon" style="display: none;" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+        </button>
+    </header>
+    <main>
+        <div class="game-container">
+            <h2>Zagraj w Ruletkę!</h2>
+            <div id="balance">Twoje saldo: 0 PLN</div>
+            <div class="bet-area">
+                <input type="number" id="bet-amount" class="bet-input" value="10" min="1">
+                <button id="place-bet-btn">Postaw zakład</button>
+            </div>
+            <div class="bet-options" id="bet-options">
+                <div class="bet-option" data-bet-type="number" data-value="0">0</div>
+                <div class="bet-option red" data-bet-type="number" data-value="1">1</div>
+                <div class="bet-option black" data-bet-type="number" data-value="2">2</div>
+                <div class="bet-option red" data-bet-type="number" data-value="3">3</div>
+                <div class="bet-option black" data-bet-type="number" data-value="4">4</div>
+                <div class="bet-option red" data-bet-type="number" data-value="5">5</div>
+                <div class="bet-option black" data-bet-type="number" data-value="6">6</div>
+                <div class="bet-option red" data-bet-type="number" data-value="7">7</div>
+                <div class="bet-option black" data-bet-type="number" data-value="8">8</div>
+                <div class="bet-option red" data-bet-type="number" data-value="9">9</div>
+                <div class="bet-option black" data-bet-type="number" data-value="10">10</div>
+                <div class="bet-option red" data-bet-type="number" data-value="11">11</div>
+                <div class="bet-option black" data-bet-type="number" data-value="12">12</div>
+                <div class="bet-option red" data-bet-type="number" data-value="13">13</div>
+                <div class="bet-option black" data-bet-type="number" data-value="14">14</div>
+                <div class="bet-option red" data-bet-type="number" data-value="15">15</div>
+                <div class="bet-option black" data-bet-type="number" data-value="16">16</div>
+                <div class="bet-option red" data-bet-type="number" data-value="17">17</div>
+                <div class="bet-option black" data-bet-type="number" data-value="18">18</div>
+                <div class="bet-option red" data-bet-type="number" data-value="19">19</div>
+                <div class="bet-option black" data-bet-type="number" data-value="20">20</div>
+                <div class="bet-option red" data-bet-type="number" data-value="21">21</div>
+                <div class="bet-option black" data-bet-type="number" data-value="22">22</div>
+                <div class="bet-option red" data-bet-type="number" data-value="23">23</div>
+                <div class="bet-option black" data-bet-type="number" data-value="24">24</div>
+                <div class="bet-option red" data-bet-type="number" data-value="25">25</div>
+                <div class="bet-option black" data-bet-type="number" data-value="26">26</div>
+                <div class="bet-option red" data-bet-type="number" data-value="27">27</div>
+                <div class="bet-option black" data-bet-type="number" data-value="28">28</div>
+                <div class="bet-option red" data-bet-type="number" data-value="29">29</div>
+                <div class="bet-option black" data-bet-type="number" data-value="30">30</div>
+                <div class="bet-option red" data-bet-type="number" data-value="31">31</div>
+                <div class="bet-option black" data-bet-type="number" data-value="32">32</div>
+                <div class="bet-option red" data-bet-type="number" data-value="33">33</div>
+                <div class="bet-option black" data-bet-type="number" data-value="34">34</div>
+                <div class="bet-option red" data-bet-type="number" data-value="35">35</div>
+                <div class="bet-option black" data-bet-type="number" data-value="36">36</div>
+                <div class="bet-option" data-bet-type="color" data-value="red">Czerwone</div>
+                <div class="bet-option" data-bet-type="color" data-value="black">Czarne</div>
+                <div class="bet-option" data-bet-type="parity" data-value="even">Parzyste</div>
+                <div class="bet-option" data-bet-type="parity" data-value="odd">Nieparzyste</div>
+            </div>
+            <div id="roulette-wheel-container">
+                <div id="roulette-wheel-outer">
+                    <div id="roulette-wheel"></div>
+                </div>
+                <div id="roulette-pointer"></div>
+            </div>
+            <div class="controls">
+                <button id="spin-btn" disabled>Zakręć kołem</button>
+                <button id="new-round-btn" disabled>Nowa runda</button>
+            </div>
+            <div id="message"></div>
+        </div>
+        <a href="../index.html">Powrót do strony głównej</a>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../script.js"></script>
+    <script src="roulette.js"></script>
+</body>
+</html>
